@@ -15,7 +15,9 @@ export default function Home() {
     <main className="home vk-remote">
       <h1 className="ik-logo vk-logo home-logo">
         <Mic className="brand-icon" />
-        <span className="i">i</span>Karaoke
+        <span>
+                <span className="i">i</span>Karaoke
+              </span>
       </h1>
       <p className="lead">Songs play on the TV. Everyone reserves and controls from their phone.</p>
 

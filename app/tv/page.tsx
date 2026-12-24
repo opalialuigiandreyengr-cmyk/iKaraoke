@@ -746,7 +746,9 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
           <div className="screen start-screen vk-bg">
             <div className="ik-logo vk-logo">
               <Mic className="brand-icon" />
-              <span className="i">i</span>Karaoke
+              <span>
+                <span className="i">i</span>Karaoke
+              </span>
             </div>
             <div className="vk-panel vk-room">
               <div className="vk-label">ROOM CODE</div>
@@ -777,7 +779,9 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
             <div className="lobby-left">
               <div className="ik-logo vk-logo">
                 <Mic className="brand-icon" />
+                <span>
                 <span className="i">i</span>Karaoke
+              </span>
               </div>
               {joinUrl && (
                 <div className="qr-big">
