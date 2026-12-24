@@ -402,7 +402,9 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         playerRef.current = new YT.Player(host, {
           width: "100%",
           height: "100%",
-          playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3 },
+          // Official options for a clean screen: no control bar, no keyboard shortcuts
+          // (the TV remote and phones drive it), no annotations, related videos from the same channel only.
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3 },
           events: {
             onReady: (e) => e.target.setVolume(stateRef.current.volume),
             onStateChange: (e) => {
