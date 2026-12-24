@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Mic, Smartphone, Trophy, Tv } from "lucide-react";
 import { isValidRoomCode, normalizeRoomCode } from "@/lib/roomCode";
 
 export default function Home() {
@@ -13,13 +14,15 @@ export default function Home() {
   return (
     <main className="home">
       <h1 className="brand">
-        <span className="mic">🎤</span> Videoke Night
+        <Mic className="brand-icon" /> Videoke Night
       </h1>
       <p className="lead">Songs play on the TV. Everyone reserves and controls from their phone.</p>
 
       <div className="home-cards">
         <section className="card">
-          <h2>On the TV</h2>
+          <h2>
+            <Tv className="ic" /> On the TV
+          </h2>
           <p>Open this site in your TV&apos;s browser and start the TV screen.</p>
           <Link href="/tv" className="btn btn-primary btn-big" autoFocus>
             Open TV screen
@@ -27,7 +30,9 @@ export default function Home() {
         </section>
 
         <section className="card">
-          <h2>On your phone</h2>
+          <h2>
+            <Smartphone className="ic" /> On your phone
+          </h2>
           <p>Scan the QR code on the TV, or type the room code shown there.</p>
           <form
             className="join"
@@ -52,6 +57,18 @@ export default function Home() {
           </form>
         </section>
       </div>
+
+      <ul className="features">
+        <li>
+          <Smartphone className="ic" /> Phones are the remote: search, reserve, play, skip, volume
+        </li>
+        <li>
+          <Mic className="ic" /> Mic score from the singer&apos;s phone
+        </li>
+        <li>
+          <Trophy className="ic" /> Top singers of the night
+        </li>
+      </ul>
     </main>
   );
 }

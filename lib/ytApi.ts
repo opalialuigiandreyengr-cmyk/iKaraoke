@@ -11,6 +11,8 @@ export interface YTPlayer {
   mute(): void;
   unMute(): void;
   getPlayerState(): number;
+  getCurrentTime(): number;
+  getDuration(): number;
   destroy(): void;
 }
 

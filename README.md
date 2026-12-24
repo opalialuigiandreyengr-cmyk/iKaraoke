@@ -2,8 +2,11 @@
 
 YouTube karaoke for your TV. The TV plays the songs full screen; everyone's phone is the remote.
 
-- **TV screen** (`/tv`): plays songs with YouTube's official player, shows a QR code and room code, counts down to the next singer, and gives a just-for-fun score after each song.
-- **Phone remote** (`/r/ROOMCODE`): reserve songs with your name, play/pause, next, stop, restart, volume and mute, and change the song list (sing next, move up/down, remove).
+- **TV screen** (`/tv`): plays songs with YouTube's official player, shows a QR code and room code, counts down to the next singer, shows a score after each song, and lists the top singers of the night.
+- **Phone remote** (`/r/ROOMCODE`): search and reserve songs with your name, play/pause, next, stop, restart, back or forward 10 seconds, a volume slider and mute, a progress bar, and the song line (sing next, move up/down, remove).
+- **Mic score:** turn on Mic score on the singer's phone and hold it like a mic. It listens for a steady singing voice louder than the room and scores 60 to 100. Without it, the score is just for fun.
+- **Reactions:** tap 👏 🎉 ❤️ 🔥 😂 🎤 on a phone and they float up on the TV's bottom bar.
+- **Tonight tab:** every song sung tonight with its score, and one tap to reserve it again.
 - **No accounts or keys needed.** Phones talk directly to the TV with WebRTC (PeerJS's free public server just introduces them). The song list is saved in the TV browser's local storage, so it survives a refresh.
 - **Songs:** search by song or artist right on the phone, with no key. Search goes through free public YouTube mirrors (Invidious and Piped). If they're all busy, paste a YouTube link instead.
 

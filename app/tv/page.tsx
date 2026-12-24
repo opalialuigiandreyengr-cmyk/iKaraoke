@@ -3,19 +3,38 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { DataConnection, Peer as PeerType } from "peerjs";
-import type { Command, PhoneMessage, QueueItem, RoomState, TVMessage } from "@/lib/types";
+import { Crown, ListMusic, Mic, Music, Smartphone, Sparkles, Trophy, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import {
+  leaderboard,
+  REACTIONS,
+  type Command,
+  type MicStats,
+  type PhoneMessage,
+  type QueueItem,
+  type RoomState,
+  type SungItem,
+  type TVMessage,
+} from "@/lib/types";
 import { isValidRoomCode, makeRoomCode, normalizeRoomCode } from "@/lib/roomCode";
 import { describeYTError, loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
 import { loadPeer, tvPeerId } from "@/lib/peer";
 import { isVideoId } from "@/lib/youtube";
+import { micScore } from "@/lib/micScore";
 
 const ROOM_KEY = "videoke_tv_room";
 const stateKey = (code: string) => `videoke_tv_state_${code}`;
 const INTRO_SECONDS = 6;
-const SCORE_SECONDS = 6;
+const SCORE_SECONDS = 7;
 const MAX_QUEUE = 200;
+const MAX_HISTORY = 60;
+const STALE_MS = 45_000; // drop phones we haven't heard from in this long
 
 type LinkStatus = "connecting" | "ready" | "offline" | "taken";
+interface Floater {
+  id: number;
+  emoji: string;
+  left: number;
+}
 
 export default function TVPage() {
   const [code, setCode] = useState<string | null>(null);
@@ -40,15 +59,35 @@ export default function TVPage() {
 }
 
 function freshState(code: string): RoomState {
-  return { code, phase: "lobby", current: null, queue: [], isPlaying: false, volume: 80, muted: false, held: false };
+  return {
+    code,
+    phase: "lobby",
+    current: null,
+    queue: [],
+    history: [],
+    isPlaying: false,
+    volume: 80,
+    muted: false,
+    held: false,
+    lastScore: null,
+  };
 }
 
 function loadSaved(code: string): RoomState {
   try {
     const raw = localStorage.getItem(stateKey(code));
     if (raw) {
-      const s = JSON.parse(raw) as RoomState;
-      if (Array.isArray(s.queue)) return { ...freshState(code), ...s, code, phase: "lobby", isPlaying: false };
+      const s = JSON.parse(raw) as Partial<RoomState>;
+      if (Array.isArray(s.queue)) {
+        return {
+          ...freshState(code),
+          ...s,
+          history: Array.isArray(s.history) ? s.history : [],
+          code,
+          phase: "lobby",
+          isPlaying: false,
+        };
+      }
     }
   } catch {
     // ignore a broken save
@@ -59,8 +98,9 @@ function loadSaved(code: string): RoomState {
 function scoreLine(score: number) {
   if (score >= 98) return "Perfect! Pang-concert!";
   if (score >= 94) return "Excellent singing!";
-  if (score >= 90) return "Great job!";
-  return "Nice one!";
+  if (score >= 88) return "Great job!";
+  if (score >= 78) return "Nice one!";
+  return "Keep singing!";
 }
 
 const clip = (v: unknown, n: number) => String(v ?? "").slice(0, n);
@@ -70,21 +110,39 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
   const [started, setStarted] = useState(false);
   const [state, setState] = useState<RoomState>(() => freshState(code));
   const [countdown, setCountdown] = useState(INTRO_SECONDS);
-  const [score, setScore] = useState(0);
+  const [shownScore, setShownScore] = useState(0);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const [link, setLink] = useState<LinkStatus>("connecting");
   const [phones, setPhones] = useState(0);
+  const [floaters, setFloaters] = useState<Floater[]>([]);
+  const [micLive, setMicLive] = useState(false);
 
   const stateRef = useRef<RoomState>(state);
   const playerRef = useRef<YTPlayer | null>(null);
   const playerHostRef = useRef<HTMLDivElement | null>(null);
   const startedRef = useRef(false);
-  const conns = useRef(new Set<DataConnection>());
+  const conns = useRef(new Map<DataConnection, number>()); // connection -> last heard from
   const timers = useRef<number[]>([]);
   const toastTimer = useRef<number | undefined>(undefined);
+  const micStats = useRef(new Map<string, MicStats>()); // song id -> best totals from any phone
+  const floaterId = useRef(0);
+  const lastReact = useRef(new Map<string, number>());
+  const playStartedAt = useRef(0);
 
   // ---- state -----------------------------------------------------------------
+
+  const broadcast = (msg: TVMessage) => {
+    conns.current.forEach((_, c) => {
+      if (c.open) {
+        try {
+          c.send(msg);
+        } catch {
+          // a dropped phone; cleaned up by the stale check
+        }
+      }
+    });
+  };
 
   const commit = (patch: Partial<RoomState>) => {
     const next = { ...stateRef.current, ...patch };
@@ -96,12 +154,6 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
       // storage full or blocked; the party goes on
     }
     broadcast({ t: "state", state: next });
-  };
-
-  const broadcast = (msg: TVMessage) => {
-    conns.current.forEach((c) => {
-      if (c.open) c.send(msg);
-    });
   };
 
   const clearTimers = () => {
@@ -118,6 +170,25 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     toastTimer.current = window.setTimeout(() => setToast(""), ms);
   };
 
+  /** Moves the current song into tonight's history. */
+  const archiveCurrent = (score: number | null, mic: boolean): SungItem[] => {
+    const cur = stateRef.current.current;
+    if (!cur) return stateRef.current.history;
+    micStats.current.delete(cur.id);
+    const item: SungItem = {
+      id: cur.id,
+      videoId: cur.videoId,
+      title: cur.title,
+      channel: cur.channel,
+      thumbnail: cur.thumbnail,
+      singer: cur.singer,
+      score,
+      mic,
+      at: Date.now(),
+    };
+    return [item, ...stateRef.current.history.filter((h) => h.id !== cur.id)].slice(0, MAX_HISTORY);
+  };
+
   // ---- playback flow ----------------------------------------------------------
 
   const playCurrent = () => {
@@ -130,10 +201,20 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
       showToast("The YouTube player is still loading…");
       return;
     }
+    playStartedAt.current = Date.now();
     player.loadVideoById({ videoId: cur.videoId });
     player.setVolume(stateRef.current.volume);
     if (stateRef.current.muted) player.mute();
     else player.unMute();
+    // Some TV browsers block playback until a button is pressed.
+    timers.current.push(
+      window.setTimeout(() => {
+        const s = playerRef.current?.getPlayerState();
+        if (stateRef.current.phase === "playing" && s !== YT_STATE.PLAYING && s !== YT_STATE.PAUSED) {
+          showToast("Song not starting? Press OK on the TV remote, or Next on a phone.", 10000);
+        }
+      }, 12000),
+    );
   };
 
   const beginIntro = () => {
@@ -150,16 +231,18 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     timers.current.push(t);
   };
 
-  /** Finish the current song (if any) and move to the next reserved one. */
-  const startNext = () => {
+  /** Moves to the next reserved song. The current one (if any) goes to history as skipped. */
+  const startNext = (finished = false) => {
     clearTimers();
+    setMicLive(false);
+    const history = finished ? stateRef.current.history : archiveCurrent(null, false);
     const [next, ...rest] = stateRef.current.queue;
     if (!next) {
       playerRef.current?.stopVideo();
-      commit({ current: null, phase: "lobby", isPlaying: false });
+      commit({ current: null, phase: "lobby", isPlaying: false, history });
       return;
     }
-    commit({ current: next, queue: rest, held: false });
+    commit({ current: next, queue: rest, held: false, history });
     beginIntro();
   };
 
@@ -170,17 +253,39 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
 
   const showScore = () => {
     clearTimers();
-    // For fun only: this is not real pitch scoring.
-    const r = Math.random();
-    setScore(r < 0.5 ? 88 + Math.floor(Math.random() * 8) : 95 + Math.floor(Math.random() * 6));
-    commit({ phase: "score", isPlaying: false });
-    timers.current.push(window.setTimeout(() => startNext(), SCORE_SECONDS * 1000));
+    const cur = stateRef.current.current;
+    if (!cur) return startNext();
+    const stats = micStats.current.get(cur.id);
+    let score: number;
+    let mic = false;
+    if (stats && stats.frames >= 200) {
+      // at least ~10 seconds of listening
+      score = micScore(stats.frames, stats.voiced, stats.steady);
+      mic = true;
+    } else {
+      score = Math.random() < 0.5 ? 86 + Math.floor(Math.random() * 9) : 95 + Math.floor(Math.random() * 6);
+    }
+    const history = archiveCurrent(score, mic);
+    setMicLive(false);
+    commit({ phase: "score", isPlaying: false, history, lastScore: { singer: cur.singer, score, mic } });
+    // Count up for drama.
+    let shown = 40;
+    setShownScore(shown);
+    const counter = window.setInterval(() => {
+      shown = Math.min(score, shown + 3);
+      setShownScore(shown);
+      if (shown >= score) window.clearInterval(counter);
+    }, 40);
+    timers.current.push(counter);
+    timers.current.push(window.setTimeout(() => startNext(true), SCORE_SECONDS * 1000));
   };
 
   const stopSong = () => {
     clearTimers();
     playerRef.current?.stopVideo();
-    commit({ current: null, phase: "lobby", isPlaying: false, held: true });
+    const history = archiveCurrent(null, false);
+    setMicLive(false);
+    commit({ current: null, phase: "lobby", isPlaying: false, held: true, history });
     showToast("Stopped. Press Play on a phone when you're ready for the next song.", 8000);
   };
 
@@ -207,16 +312,26 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     }
   };
 
+  const seekBy = (delta: number) => {
+    const p = playerRef.current;
+    if (!p || stateRef.current.phase !== "playing") return;
+    const dur = p.getDuration() || 0;
+    const to = Math.max(0, Math.min(dur ? dur - 1 : Infinity, (p.getCurrentTime() || 0) + delta));
+    p.seekTo(to, true);
+    showToast(delta > 0 ? `Forward ${delta}s` : `Back ${-delta}s`, 1500);
+  };
+
   const handleCommand = (cmd: Command) => {
     if (!startedRef.current) return;
     const phase = stateRef.current.phase;
     const player = playerRef.current;
     switch (cmd.type) {
       case "play":
-        if (phase === "lobby" || phase === "score") {
+        if (phase === "lobby") {
           commit({ held: false });
           startNext();
-        } else if (phase === "intro") playCurrent();
+        } else if (phase === "score") startNext(true);
+        else if (phase === "intro") playCurrent();
         else player?.playVideo();
         break;
       case "pause":
@@ -227,16 +342,21 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         break;
       case "next":
         commit({ held: false });
-        startNext();
+        if (phase === "score") startNext(true);
+        else startNext();
         break;
       case "stop":
         stopSong();
         break;
       case "restart":
         if (phase === "playing" && player) {
+          micStats.current.delete(stateRef.current.current?.id ?? "");
           player.seekTo(0, true);
           player.playVideo();
         } else if (phase === "intro") playCurrent();
+        break;
+      case "seek":
+        if (typeof cmd.value === "number" && Math.abs(cmd.value) <= 60) seekBy(Math.round(cmd.value));
         break;
       case "volume":
         if (typeof cmd.value === "number") setVolume(cmd.value, false);
@@ -247,16 +367,28 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     }
   };
 
+  const addFloater = (emoji: string) => {
+    const id = ++floaterId.current;
+    setFloaters((f) => [...f.slice(-14), { id, emoji, left: 5 + Math.random() * 55 }]);
+    window.setTimeout(() => setFloaters((f) => f.filter((x) => x.id !== id)), 3000);
+  };
+
   // ---- messages from phones -----------------------------------------------------
 
   const handlePhone = (conn: DataConnection, raw: unknown) => {
+    conns.current.set(conn, Date.now());
     const msg = raw as PhoneMessage;
     if (!msg || typeof msg !== "object" || typeof msg.t !== "string") return;
     const s = stateRef.current;
-    const reply = (text: string) => conn.open && conn.send({ t: "notice", text } satisfies TVMessage);
+    const reply = (text: string) => {
+      if (conn.open) conn.send({ t: "notice", text } satisfies TVMessage);
+    };
     switch (msg.t) {
       case "hello":
         if (conn.open) conn.send({ t: "state", state: s } satisfies TVMessage);
+        break;
+      case "ping":
+        if (conn.open) conn.send({ t: "pong" } satisfies TVMessage);
         break;
       case "add": {
         const song = msg.song;
@@ -301,16 +433,46 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         if (!startedRef.current) return reply("The TV hasn't started yet. Press OK on the TV remote first.");
         handleCommand(msg.cmd);
         break;
+      case "react": {
+        if (!(REACTIONS as readonly string[]).includes(msg.emoji)) return;
+        const from = clip(msg.from, 64);
+        const last = lastReact.current.get(from) ?? 0;
+        if (Date.now() - last < 350) return; // gentle rate limit per phone
+        lastReact.current.set(from, Date.now());
+        addFloater(msg.emoji);
+        break;
+      }
+      case "mic": {
+        const st = msg.stats;
+        const cur = s.current;
+        if (!st || !cur || st.songId !== cur.id || s.phase !== "playing") return;
+        const nums = [st.frames, st.voiced, st.steady];
+        if (!nums.every((n) => Number.isFinite(n) && n >= 0)) return;
+        // Can't have heard more than the song has been playing (50 ms frames, with slack).
+        const maxFrames = ((Date.now() - playStartedAt.current) / 50) * 1.2 + 40;
+        const frames = Math.min(st.frames, maxFrames);
+        const prev = micStats.current.get(cur.id);
+        if (!prev || frames > prev.frames) {
+          micStats.current.set(cur.id, {
+            songId: cur.id,
+            frames,
+            voiced: Math.min(st.voiced, frames),
+            steady: Math.min(st.steady, st.voiced, frames),
+          });
+        }
+        setMicLive(true);
+        break;
+      }
     }
   };
 
   // Keep the latest handlers reachable from listeners registered once.
-  const api = useRef({ handleCommand, handlePhone, showScore, togglePlay, setVolume, stopSong, startNext, commit });
-  api.current = { handleCommand, handlePhone, showScore, togglePlay, setVolume, stopSong, startNext, commit };
+  const api = useRef({ handleCommand, handlePhone, showScore, togglePlay, setVolume, stopSong, startNext, commit, broadcast });
+  api.current = { handleCommand, handlePhone, showScore, togglePlay, setVolume, stopSong, startNext, commit, broadcast };
 
   // ---- setup --------------------------------------------------------------------
 
-  // Saved queue from before a refresh.
+  // Saved song list from before a refresh.
   useEffect(() => {
     setOrigin(window.location.origin);
     const saved = loadSaved(code);
@@ -324,6 +486,11 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     let closed = false;
     let retryTimer: number | undefined;
     let takenTries = 0;
+    const map = conns.current;
+
+    const dropConn = (conn: DataConnection) => {
+      if (map.delete(conn)) setPhones(map.size);
+    };
 
     const connect = async () => {
       if (closed) return;
@@ -338,23 +505,19 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         });
         peer.on("connection", (conn) => {
           conn.on("open", () => {
-            conns.current.add(conn);
-            setPhones(conns.current.size);
+            map.set(conn, Date.now());
+            setPhones(map.size);
             conn.send({ t: "state", state: stateRef.current } satisfies TVMessage);
           });
           conn.on("data", (data) => api.current.handlePhone(conn, data));
-          const drop = () => {
-            conns.current.delete(conn);
-            setPhones(conns.current.size);
-          };
-          conn.on("close", drop);
-          conn.on("error", drop);
+          conn.on("close", () => dropConn(conn));
+          conn.on("error", () => dropConn(conn));
         });
         peer.on("disconnected", () => {
           // Lost the introduction server; phones already connected keep working.
           if (!closed && peer && !peer.destroyed) {
             setLink("offline");
-            window.setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000);
+            retryTimer = window.setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000);
           }
         });
         peer.on("error", (err: Error & { type?: string }) => {
@@ -363,7 +526,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
             // After a refresh the old connection can linger for a few seconds.
             peer?.destroy();
             takenTries += 1;
-            if (takenTries > 5) {
+            if (takenTries > 6) {
               setLink("taken");
               return;
             }
@@ -373,7 +536,6 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
             peer?.destroy();
             retryTimer = window.setTimeout(connect, 5000);
           }
-          // "peer-unavailable" etc. don't apply to the TV side.
         });
       } catch {
         setLink("offline");
@@ -381,12 +543,31 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
       }
     };
     connect();
-    const currentConns = conns.current;
+
+    // Forget phones that went quiet (locked screens often don't say goodbye).
+    const sweep = window.setInterval(() => {
+      const now = Date.now();
+      map.forEach((last, conn) => {
+        if (now - last > STALE_MS || !conn.open) {
+          conn.close();
+          dropConn(conn);
+        }
+      });
+    }, 10_000);
+
+    // Back online after a wifi drop: get a fresh connection right away.
+    const onOnline = () => {
+      if (peer?.disconnected && !peer.destroyed) peer.reconnect();
+    };
+    window.addEventListener("online", onOnline);
+
     return () => {
       closed = true;
       window.clearTimeout(retryTimer);
-      currentConns.forEach((c) => c.close());
-      currentConns.clear();
+      window.clearInterval(sweep);
+      window.removeEventListener("online", onOnline);
+      map.forEach((_, c) => c.close());
+      map.clear();
       peer?.destroy();
     };
   }, [code]);
@@ -430,6 +611,46 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
       playerRef.current = null;
     };
   }, []);
+
+  // Song progress for the phones.
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const s = stateRef.current;
+      const p = playerRef.current;
+      if (s.phase !== "playing" || !s.current || !p) return;
+      try {
+        api.current.broadcast({
+          t: "progress",
+          songId: s.current.id,
+          pos: Math.round(p.getCurrentTime() || 0),
+          dur: Math.round(p.getDuration() || 0),
+        });
+      } catch {
+        // player not ready yet
+      }
+    }, 2000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  // Keep the TV screen awake while the room is open.
+  useEffect(() => {
+    if (!started) return;
+    let lock: { release(): Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> } };
+    const request = () => {
+      nav.wakeLock
+        ?.request("screen")
+        .then((l) => (lock = l))
+        .catch(() => {});
+    };
+    request();
+    const onVis = () => document.visibilityState === "visible" && request();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      lock?.release().catch(() => {});
+    };
+  }, [started]);
 
   // TV remote keys.
   useEffect(() => {
@@ -485,12 +706,16 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
   };
 
   const clearList = () => {
-    if (window.confirm("Clear all reserved songs?")) commit({ queue: [], current: null });
+    if (window.confirm("Clear all reserved songs and tonight's scores?")) {
+      commit({ queue: [], current: null, history: [], lastScore: null });
+    }
   };
 
-  const { phase, current, queue, held } = state;
+  const { phase, current, queue, held, history, lastScore, muted } = state;
   const joinUrl = origin ? `${origin}/r/${code}` : "";
   const shortHost = origin.replace(/^https?:\/\//, "");
+  const top = leaderboard(history).slice(0, 3);
+  const saved = queue.length + (current ? 1 : 0) + history.length;
   const linkText =
     link === "ready"
       ? phones === 1
@@ -510,7 +735,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         {!started && (
           <div className="screen start-screen">
             <h1 className="brand tv-brand">
-              <span className="mic">🎤</span> Videoke Night
+              <Mic className="brand-icon" /> Videoke Night
             </h1>
             <p className="tv-sub">Room code</p>
             <div className="tv-code">{code}</div>
@@ -521,13 +746,15 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
               <button className="btn btn-ghost" onClick={onNewRoom}>
                 New room code
               </button>
-              {(queue.length > 0 || current) && (
+              {saved > 0 && (
                 <button className="btn btn-ghost" onClick={clearList}>
-                  Clear saved songs ({queue.length + (current ? 1 : 0)})
+                  Clear songs and scores
                 </button>
               )}
             </div>
-            <p className={`tv-note ${link === "ready" ? "" : "warn"}`}>{linkText}</p>
+            <p className={`tv-note ${link === "ready" ? "" : "warn"}`}>
+              {link === "ready" ? <Wifi className="ic" /> : <WifiOff className="ic" />} {linkText}
+            </p>
             {error && <p className="tv-error">{error}</p>}
           </div>
         )}
@@ -536,7 +763,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
           <div className="screen lobby">
             <div className="lobby-left">
               <h1 className="brand tv-brand">
-                <span className="mic">🎤</span> Videoke Night
+                <Mic className="brand-icon" /> Videoke Night
               </h1>
               {joinUrl && (
                 <div className="qr-big">
@@ -549,21 +776,41 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
               </p>
             </div>
             <div className="lobby-right">
-              <h2 className="tv-h2">{queue.length ? "Up next" : "No songs reserved yet"}</h2>
+              <h2 className="tv-h2">
+                <ListMusic className="ic" /> {queue.length ? "Up next" : "No songs reserved yet"}
+              </h2>
               {queue.length === 0 && <p className="tv-sub">Grab your phone and pick the first song!</p>}
               {held && queue.length > 0 && (
                 <p className="tv-hint">Paused. Press Play on a phone, or OK on the TV remote, to start.</p>
               )}
               <ol className="tv-list">
-                {queue.slice(0, 7).map((s) => (
+                {queue.slice(0, 6).map((s) => (
                   <li key={s.id}>
                     <span className="tv-singer">{s.singer}</span>
                     <span className="tv-title">{s.title}</span>
                   </li>
                 ))}
               </ol>
-              {queue.length > 7 && <p className="tv-sub">+ {queue.length - 7} more</p>}
-              <p className={`tv-note ${link === "ready" ? "" : "warn"}`}>{linkText}</p>
+              {queue.length > 6 && <p className="tv-sub">+ {queue.length - 6} more</p>}
+              {top.length > 0 && (
+                <div className="tv-top">
+                  <h3>
+                    <Trophy className="ic" /> Top singers tonight
+                  </h3>
+                  <ol>
+                    {top.map((t, i) => (
+                      <li key={t.singer}>
+                        {i === 0 ? <Crown className="ic gold" /> : <span className="rank">{i + 1}</span>}
+                        <span className="tv-singer">{t.singer}</span>
+                        <span className="tv-best">{t.best}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              <p className={`tv-note ${link === "ready" ? "" : "warn"}`}>
+                {link === "ready" ? <Smartphone className="ic" /> : <WifiOff className="ic" />} {linkText}
+              </p>
               {error && <p className="tv-error">{error}</p>}
             </div>
           </div>
@@ -571,19 +818,32 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
 
         {started && phase === "intro" && current && (
           <div className="screen intro">
-            <p className="tv-sub">Up next</p>
+            <p className="tv-sub">
+              <Music className="ic" /> Up next
+            </p>
             <div className="intro-singer">{current.singer}</div>
             <div className="intro-title">{current.title}</div>
-            <div className="intro-count">{countdown > 0 ? countdown : "🎶"}</div>
-            <p className="tv-sub">Get the mic ready! Press Play to start now.</p>
+            <div className="intro-count">{countdown > 0 ? countdown : <Sparkles className="big-ic" />}</div>
+            <p className="tv-sub">Get the mic ready! Turn on Mic score on your phone to be scored for real.</p>
           </div>
         )}
 
-        {started && phase === "score" && current && (
+        {started && phase === "score" && lastScore && (
           <div className="screen score">
-            <p className="tv-sub">{current.singer}&apos;s score</p>
-            <div className="score-num">{score}</div>
-            <div className="score-line">{scoreLine(score)}</div>
+            <p className="tv-sub">
+              <Trophy className="ic" /> {lastScore.singer}&apos;s score
+            </p>
+            <div className="score-num">{shownScore}</div>
+            <div className="score-line">{scoreLine(lastScore.score)}</div>
+            <p className="tv-sub small">
+              {lastScore.mic ? (
+                <>
+                  <Mic className="ic" /> Scored from the singer&apos;s phone mic
+                </>
+              ) : (
+                "Just for fun. Turn on Mic score on your phone for a real one."
+              )}
+            </p>
             <p className="tv-sub small">{queue.length ? `Next: ${queue[0].singer}` : "Reserve another song!"}</p>
           </div>
         )}
@@ -591,10 +851,19 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
 
       {started && (
         <footer className="tv-bar">
+          <div className="floaters" aria-hidden>
+            {floaters.map((f) => (
+              <span key={f.id} className="floater" style={{ left: `${f.left}%` }}>
+                {f.emoji}
+              </span>
+            ))}
+          </div>
           <div className="bar-now">
             {current && phase !== "lobby" ? (
               <>
-                <span className="bar-label">Now singing</span>
+                <span className="bar-label">
+                  {micLive && phase === "playing" ? <Mic className="ic live" /> : "Now singing"}
+                </span>
                 <span className="bar-singer">{current.singer}</span>
                 <span className="bar-title">{current.title}</span>
               </>
@@ -614,6 +883,8 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
             ) : null}
           </div>
           <div className="bar-room">
+            {muted && <VolumeX className="ic warn" />}
+            {!muted && phase === "playing" && <Volume2 className="ic dim" />}
             <div className="bar-code">
               <span className="bar-label">Room</span>
               <b>{code}</b>
