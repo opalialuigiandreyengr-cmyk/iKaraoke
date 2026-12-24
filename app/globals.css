@@ -664,3 +664,9 @@ a {
 .icon.danger {
   color: var(--red);
 }
+
+.btn-done {
+  background: transparent;
+  border-color: var(--green);
+  color: var(--green);
+}

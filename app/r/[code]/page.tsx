@@ -42,6 +42,7 @@ function Remote({ code }: { code: string }) {
   const [results, setResults] = useState<Song[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
+  const [reserved, setReserved] = useState<Set<string>>(new Set());
   const [searchError, setSearchError] = useState("");
 
   const connRef = useRef<DataConnection | null>(null);
@@ -164,9 +165,10 @@ function Remote({ code }: { code: string }) {
       flash("Add your name first so the TV can call you up.");
       return;
     }
+    if (reserved.has(song.videoId) && !window.confirm(`You already reserved “${song.title}”. Reserve it again?`)) return;
+    // Keep the search and results so more songs can be picked from the same list.
     if (send({ t: "add", song, singer, addedBy: phoneId })) {
-      setInput("");
-      setResults([]);
+      setReserved((prev) => new Set(prev).add(song.videoId));
     }
   };
 
@@ -176,6 +178,7 @@ function Remote({ code }: { code: string }) {
     if (!text) return;
     setSearchError("");
     setSearchFailed(false);
+    setReserved(new Set());
     const id = parseVideoId(text);
     setSearching(true);
     try {
@@ -354,8 +357,11 @@ function Remote({ code }: { code: string }) {
                   <div className="res-title">{r.title}</div>
                   <div className="muted small">{r.channel}</div>
                 </div>
-                <button className="btn btn-primary btn-small" onClick={() => reserve(r)}>
-                  Reserve
+                <button
+                  className={`btn btn-small ${reserved.has(r.videoId) ? "btn-done" : "btn-primary"}`}
+                  onClick={() => reserve(r)}
+                >
+                  {reserved.has(r.videoId) ? "Reserved ✓" : "Reserve"}
                 </button>
               </li>
             ))}
