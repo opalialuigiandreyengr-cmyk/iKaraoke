@@ -1244,7 +1244,7 @@ a {
   min-height: 100vh;
 }
 body:has(.vk-remote) {
-  background: #050c2e;
+  background: #0d1b3e;
 }
 .lcd {
   display: grid;
