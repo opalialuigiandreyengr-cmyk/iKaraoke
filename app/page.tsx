@@ -12,9 +12,9 @@ export default function Home() {
   const valid = isValidRoomCode(code);
 
   return (
-    <main className="home">
-      <h1 className="brand">
-        <Mic className="brand-icon" /> Videoke Night
+    <main className="home vk-remote">
+      <h1 className="vk-logo home-logo">
+        <Mic className="brand-icon" /> VIDEOKE <span>NIGHT</span>
       </h1>
       <p className="lead">Songs play on the TV. Everyone reserves and controls from their phone.</p>
 

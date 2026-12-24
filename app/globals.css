@@ -988,3 +988,386 @@ a {
   min-width: 32px;
   text-align: right;
 }
+
+/* ---------- videoke machine look ---------- */
+
+:root {
+  --vk-blue: #0b2a7a;
+  --vk-deep: #050c2e;
+  --vk-cyan: #3ff0ff;
+  --vk-led: #ffe14d;
+  --vk-red: #ff3b5c;
+}
+
+.led {
+  font-family: "Orbitron", ui-monospace, monospace;
+  font-weight: 900;
+  color: var(--vk-led);
+  letter-spacing: 0.08em;
+  text-shadow:
+    0 0 6px rgba(255, 225, 77, 0.8),
+    0 0 18px rgba(255, 170, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.led.dim {
+  opacity: 0.35;
+  text-shadow: none;
+}
+.led-sm {
+  font-size: 1em;
+}
+.led-md {
+  font-size: 1.5em;
+}
+.led-lg {
+  font-size: 3.2em;
+}
+.led-xl {
+  font-size: 4.6em;
+  letter-spacing: 0.2em;
+}
+.led-xxl {
+  font-size: 6.5em;
+  letter-spacing: 0.12em;
+}
+.led-score {
+  font-size: 13em;
+  color: #fff;
+  text-shadow:
+    0 0 10px var(--vk-cyan),
+    0 0 40px rgba(63, 240, 255, 0.6),
+    0 0 80px rgba(255, 59, 92, 0.4);
+}
+
+.vk-bg {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(63, 240, 255, 0.25), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, var(--vk-blue) 0%, var(--vk-deep) 75%);
+}
+.vk-logo {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 2.4em;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 0 12px rgba(63, 240, 255, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.vk-logo span {
+  color: var(--vk-led);
+  text-shadow: 0 0 12px rgba(255, 225, 77, 0.8);
+}
+.vk-logo .brand-icon {
+  color: var(--vk-red);
+}
+.vk-label {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--vk-cyan);
+  font-size: 0.9em;
+  margin: 0;
+}
+.vk-panel {
+  background: rgba(2, 8, 36, 0.75);
+  border: 2px solid rgba(63, 240, 255, 0.55);
+  border-radius: 0.5em;
+  box-shadow:
+    inset 0 0 24px rgba(63, 240, 255, 0.15),
+    0 0 18px rgba(63, 240, 255, 0.2);
+  padding: 0.6em 0.9em;
+  width: 100%;
+}
+.vk-room {
+  width: auto;
+  text-align: center;
+  padding: 0.6em 1.4em 0.8em;
+}
+.vk-room .led {
+  margin-top: 0.15em;
+}
+.vk-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--vk-cyan);
+  border-bottom: 1px solid rgba(63, 240, 255, 0.35);
+  padding-bottom: 0.4em;
+  margin-bottom: 0.3em;
+}
+.vk-panel-head span {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+.vk-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.vk-rows li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.35em 0.2em;
+  border-bottom: 1px dashed rgba(63, 240, 255, 0.18);
+  white-space: nowrap;
+}
+.vk-rows li:nth-child(odd) {
+  background: rgba(63, 240, 255, 0.05);
+}
+.vk-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vk-singer {
+  color: var(--vk-led);
+  font-weight: 800;
+  flex: none;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vk-rank {
+  width: 1.4em;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 800;
+}
+.vk-empty {
+  padding: 1em 0.3em;
+  color: var(--muted);
+}
+.vk-empty b {
+  font-family: "Orbitron", system-ui, sans-serif;
+  color: var(--vk-led);
+  margin-right: 0.5em;
+}
+.vk-more {
+  padding-top: 0.3em;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.vk-top {
+  margin-top: 0.8em;
+}
+.vk .lobby-right {
+  gap: 0.4em;
+}
+.vk .qr-big {
+  border: 4px solid var(--vk-cyan);
+  box-shadow: 0 0 24px rgba(63, 240, 255, 0.5);
+}
+.vk .tv-url b {
+  color: var(--vk-led);
+}
+.vk-start {
+  font-family: "Orbitron", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  background: linear-gradient(180deg, #ff5a76, #c4123a);
+  border: 3px solid #ffd2da;
+  color: #fff;
+  box-shadow: 0 0 24px rgba(255, 59, 92, 0.6);
+}
+.intro-channel {
+  color: var(--muted);
+  font-size: 1.1em;
+}
+.vk .intro-title {
+  font-size: 2em;
+  font-weight: 800;
+  max-width: 85%;
+}
+.vk-singer-card {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  font-size: 2em;
+  font-weight: 900;
+  color: var(--vk-led);
+  padding: 0.2em 0.8em;
+  border: 2px solid rgba(255, 225, 77, 0.6);
+  border-radius: 999px;
+  margin-top: 0.3em;
+}
+.vk-countdown {
+  margin-top: 0.4em;
+}
+.stars {
+  display: flex;
+  gap: 0.3em;
+}
+.star {
+  width: 2.4em;
+  height: 2.4em;
+  color: rgba(255, 255, 255, 0.2);
+  transition:
+    color 0.3s,
+    transform 0.3s;
+}
+.star.on {
+  color: var(--vk-led);
+  fill: var(--vk-led);
+  filter: drop-shadow(0 0 8px rgba(255, 225, 77, 0.8));
+  transform: scale(1.1);
+}
+.vk .score-line {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-size: 2.2em;
+  color: var(--vk-cyan);
+  text-shadow: 0 0 12px rgba(63, 240, 255, 0.7);
+}
+
+.vk-bar {
+  background: linear-gradient(180deg, #0a1648, var(--vk-deep));
+  border-top: 2px solid var(--vk-cyan);
+  box-shadow: 0 -4px 18px rgba(63, 240, 255, 0.25);
+  gap: 1.2vw;
+}
+.vk-seg {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0.3em 0.7em;
+  border: 1px solid rgba(63, 240, 255, 0.3);
+  border-radius: 0.4em;
+  background: rgba(0, 0, 0, 0.35);
+  height: 70%;
+}
+.vk-now {
+  flex: 2;
+}
+.vk-next {
+  flex: 1.4;
+}
+.vk-next:empty {
+  visibility: hidden;
+}
+.vk-counter {
+  flex: none;
+}
+.vk .bar-singer {
+  color: #fff;
+}
+.vk .bar-code b {
+  font-family: "Orbitron", system-ui, sans-serif;
+  color: var(--vk-led);
+}
+
+/* Phone remote, videoke style */
+.vk-remote {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(63, 240, 255, 0.18), transparent 60%),
+    linear-gradient(180deg, #0a1a55, #050c2e 60%);
+  min-height: 100vh;
+}
+body:has(.vk-remote) {
+  background: #050c2e;
+}
+.lcd {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+  background: #020815;
+  border: 2px solid rgba(63, 240, 255, 0.5);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 18px rgba(63, 240, 255, 0.15);
+  margin-bottom: 12px;
+}
+.lcd-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lcd-cell .vk-label {
+  font-size: 0.62rem;
+}
+.lcd-cell .led {
+  font-size: 1.35rem;
+}
+.lcd-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vk-remote .card {
+  background: rgba(10, 22, 72, 0.85);
+  border-color: rgba(63, 240, 255, 0.35);
+}
+.vk-remote .ctl {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  max-width: 84px;
+  margin: 0 auto;
+  width: 100%;
+  background: radial-gradient(circle at 35% 30%, #2a3a78, #101a44 70%);
+  border: 2px solid rgba(63, 240, 255, 0.35);
+  box-shadow:
+    0 4px 0 #050c2e,
+    inset 0 2px 6px rgba(255, 255, 255, 0.12);
+  justify-content: center;
+}
+.vk-remote .ctl:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #050c2e;
+}
+.vk-remote .ctl span {
+  font-size: 0.62rem;
+}
+.vk-remote .ctl-main {
+  background: radial-gradient(circle at 35% 30%, #4cff9d, #0f9d58 70%);
+  border-color: #b9ffd8;
+}
+.vk-remote .ctl-main span {
+  color: #fff;
+}
+.vk-remote .ctl-stop {
+  background: radial-gradient(circle at 35% 30%, #ff6b85, #b0102f 70%);
+  border-color: #ffc4cf;
+  color: #fff;
+}
+.vk-remote .ctl-stop span {
+  color: #ffe1e6;
+}
+.vk-remote .controls {
+  gap: 12px 8px;
+}
+.vk-remote .btn-primary {
+  background: linear-gradient(180deg, #ff5a76, #c4123a);
+}
+.vk-remote .tabs {
+  background: rgba(2, 8, 36, 0.8);
+}
+.vk-remote .tabs button.active {
+  background: rgba(63, 240, 255, 0.18);
+  color: #fff;
+}
+.no-chip {
+  font-family: "Orbitron", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--vk-led);
+  letter-spacing: 0.06em;
+}
+.home-logo {
+  justify-content: center;
+  font-size: clamp(1.8rem, 6vw, 3.2rem);
+  margin: 0;
+}

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { DataConnection, Peer as PeerType } from "peerjs";
-import { Crown, ListMusic, Mic, Music, Smartphone, Sparkles, Trophy, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { Crown, ListMusic, Mic, Play, Smartphone, Star, Trophy, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { led2, songNumber } from "@/lib/songNo";
+import { playDing, playFanfare, unlockAudio } from "@/lib/fanfare";
 import {
   leaderboard,
   REACTIONS,
@@ -268,14 +270,15 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     const history = archiveCurrent(score, mic);
     setMicLive(false);
     commit({ phase: "score", isPlaying: false, history, lastScore: { singer: cur.singer, score, mic } });
-    // Count up for drama.
-    let shown = 40;
+    if (!stateRef.current.muted) playFanfare(score, stateRef.current.volume);
+    // Count up for drama, in time with the drum roll.
+    let shown = 0;
     setShownScore(shown);
     const counter = window.setInterval(() => {
-      shown = Math.min(score, shown + 3);
+      shown = Math.min(score, shown + 2);
       setShownScore(shown);
       if (shown >= score) window.clearInterval(counter);
-    }, 40);
+    }, 24);
     timers.current.push(counter);
     timers.current.push(window.setTimeout(() => startNext(true), SCORE_SECONDS * 1000));
   };
@@ -407,7 +410,8 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         commit({ queue: [...s.queue, item] });
         const busy = s.current || !startedRef.current || s.held;
         reply(busy ? `Reserved! You're number ${s.queue.length + 1} in line.` : "Reserved! It's starting now.");
-        showToast(`${item.singer} reserved “${item.title}”`);
+        showToast(`${item.singer} reserved ${songNumber(item.videoId)} “${item.title}”`);
+        if (s.phase !== "playing" && !s.muted) playDing(s.volume);
         maybeAutoStart();
         break;
       }
@@ -697,6 +701,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
   useEffect(() => () => clearTimers(), []);
 
   const start = () => {
+    unlockAudio();
     startedRef.current = true;
     setStarted(true);
     toggleFullscreen(true);
@@ -727,20 +732,25 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
           ? "This room code is open on another screen. Close it there, or pick a new room code."
           : "Phones can't connect right now. Check the TV's internet; it will keep trying.";
 
+  const stars = !lastScore ? 0 : lastScore.score >= 95 ? 5 : lastScore.score >= 90 ? 4 : lastScore.score >= 85 ? 3 : lastScore.score >= 75 ? 2 : 1;
+  const nowNo = current && phase !== "lobby" ? songNumber(current.videoId) : null;
+
   return (
-    <main className="tv">
+    <main className="tv vk">
       <div className="stage">
         <div ref={playerHostRef} className={`player ${phase === "playing" && started ? "" : "player-hidden"}`} />
 
         {!started && (
-          <div className="screen start-screen">
-            <h1 className="brand tv-brand">
-              <Mic className="brand-icon" /> Videoke Night
-            </h1>
-            <p className="tv-sub">Room code</p>
-            <div className="tv-code">{code}</div>
-            <button className="btn btn-primary btn-huge" autoFocus onClick={start}>
-              Press OK to start
+          <div className="screen start-screen vk-bg">
+            <div className="vk-logo">
+              <Mic className="brand-icon" /> VIDEOKE <span>NIGHT</span>
+            </div>
+            <div className="vk-panel vk-room">
+              <div className="vk-label">ROOM CODE</div>
+              <div className="led led-xl">{code}</div>
+            </div>
+            <button className="btn btn-huge vk-start" autoFocus onClick={start}>
+              <Play className="ic" /> PRESS OK TO START
             </button>
             <div className="row">
               <button className="btn btn-ghost" onClick={onNewRoom}>
@@ -760,49 +770,62 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         )}
 
         {started && phase === "lobby" && (
-          <div className="screen lobby">
+          <div className="screen lobby vk-bg">
             <div className="lobby-left">
-              <h1 className="brand tv-brand">
-                <Mic className="brand-icon" /> Videoke Night
-              </h1>
+              <div className="vk-logo">
+                <Mic className="brand-icon" /> VIDEOKE <span>NIGHT</span>
+              </div>
               {joinUrl && (
                 <div className="qr-big">
                   <QRCodeSVG value={joinUrl} size={512} marginSize={2} style={{ width: "100%", height: "auto" }} />
                 </div>
               )}
-              <p className="tv-sub">Scan to reserve songs, or go to</p>
+              <p className="vk-label">SCAN TO RESERVE</p>
               <p className="tv-url">
                 {shortHost}/r/<b>{code}</b>
               </p>
             </div>
             <div className="lobby-right">
-              <h2 className="tv-h2">
-                <ListMusic className="ic" /> {queue.length ? "Up next" : "No songs reserved yet"}
-              </h2>
-              {queue.length === 0 && <p className="tv-sub">Grab your phone and pick the first song!</p>}
+              <div className="vk-panel">
+                <div className="vk-panel-head">
+                  <span>
+                    <ListMusic className="ic" /> RESERVED SONGS
+                  </span>
+                  <span className="led led-md">{led2(queue.length)}</span>
+                </div>
+                {queue.length === 0 ? (
+                  <div className="vk-empty">
+                    <b>RESERVE NA!</b> Pick a song on your phone.
+                  </div>
+                ) : (
+                  <ol className="vk-rows">
+                    {queue.slice(0, 7).map((s) => (
+                      <li key={s.id}>
+                        <span className="led led-sm">{songNumber(s.videoId)}</span>
+                        <span className="vk-title">{s.title}</span>
+                        <span className="vk-singer">{s.singer}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {queue.length > 7 && <div className="vk-more">+ {queue.length - 7} more</div>}
+              </div>
               {held && queue.length > 0 && (
                 <p className="tv-hint">Paused. Press Play on a phone, or OK on the TV remote, to start.</p>
               )}
-              <ol className="tv-list">
-                {queue.slice(0, 6).map((s) => (
-                  <li key={s.id}>
-                    <span className="tv-singer">{s.singer}</span>
-                    <span className="tv-title">{s.title}</span>
-                  </li>
-                ))}
-              </ol>
-              {queue.length > 6 && <p className="tv-sub">+ {queue.length - 6} more</p>}
               {top.length > 0 && (
-                <div className="tv-top">
-                  <h3>
-                    <Trophy className="ic" /> Top singers tonight
-                  </h3>
-                  <ol>
+                <div className="vk-panel vk-top">
+                  <div className="vk-panel-head">
+                    <span>
+                      <Trophy className="ic" /> TOP SINGERS
+                    </span>
+                  </div>
+                  <ol className="vk-rows">
                     {top.map((t, i) => (
                       <li key={t.singer}>
-                        {i === 0 ? <Crown className="ic gold" /> : <span className="rank">{i + 1}</span>}
-                        <span className="tv-singer">{t.singer}</span>
-                        <span className="tv-best">{t.best}</span>
+                        <span className="vk-rank">{i === 0 ? <Crown className="ic gold" /> : i + 1}</span>
+                        <span className="vk-title">{t.singer}</span>
+                        <span className="led led-sm">{t.best}</span>
                       </li>
                     ))}
                   </ol>
@@ -817,40 +840,50 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         )}
 
         {started && phase === "intro" && current && (
-          <div className="screen intro">
-            <p className="tv-sub">
-              <Music className="ic" /> Up next
-            </p>
-            <div className="intro-singer">{current.singer}</div>
+          <div className="screen intro vk-bg">
+            <div className="vk-label">NEXT SONG</div>
+            <div className="led led-xxl">{songNumber(current.videoId)}</div>
             <div className="intro-title">{current.title}</div>
-            <div className="intro-count">{countdown > 0 ? countdown : <Sparkles className="big-ic" />}</div>
-            <p className="tv-sub">Get the mic ready! Turn on Mic score on your phone to be scored for real.</p>
+            {current.channel && <div className="intro-channel">{current.channel}</div>}
+            <div className="vk-singer-card">
+              <Mic className="ic" /> {current.singer}
+            </div>
+            <div className="vk-countdown">
+              <span className="led led-lg">{countdown > 0 ? led2(countdown) : "GO"}</span>
+            </div>
+            <p className="tv-sub small">Turn on Mic score on your phone for a real score.</p>
           </div>
         )}
 
         {started && phase === "score" && lastScore && (
-          <div className="screen score">
-            <p className="tv-sub">
-              <Trophy className="ic" /> {lastScore.singer}&apos;s score
-            </p>
-            <div className="score-num">{shownScore}</div>
+          <div className="screen score vk-bg">
+            <div className="vk-label">YOUR SCORE</div>
+            <div className="led led-score">{shownScore}</div>
+            <div className="stars" aria-label={`${stars} of 5 stars`}>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Star key={i} className={`star ${shownScore >= lastScore.score && i <= stars ? "on" : ""}`} />
+              ))}
+            </div>
             <div className="score-line">{scoreLine(lastScore.score)}</div>
-            <p className="tv-sub small">
+            <p className="tv-sub">
+              {lastScore.singer} ·{" "}
               {lastScore.mic ? (
                 <>
-                  <Mic className="ic" /> Scored from the singer&apos;s phone mic
+                  <Mic className="ic" /> scored from the phone mic
                 </>
               ) : (
-                "Just for fun. Turn on Mic score on your phone for a real one."
+                "just for fun (turn on Mic score for a real one)"
               )}
             </p>
-            <p className="tv-sub small">{queue.length ? `Next: ${queue[0].singer}` : "Reserve another song!"}</p>
+            <p className="tv-sub small">
+              {queue.length ? `Next: ${songNumber(queue[0].videoId)} · ${queue[0].singer}` : "Reserve another song!"}
+            </p>
           </div>
         )}
       </div>
 
       {started && (
-        <footer className="tv-bar">
+        <footer className="tv-bar vk-bar">
           <div className="floaters" aria-hidden>
             {floaters.map((f) => (
               <span key={f.id} className="floater" style={{ left: `${f.left}%` }}>
@@ -858,35 +891,40 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
               </span>
             ))}
           </div>
-          <div className="bar-now">
-            {current && phase !== "lobby" ? (
+          <div className="vk-seg vk-now">
+            <span className="vk-label">{micLive && phase === "playing" ? <Mic className="ic live" /> : "NOW"}</span>
+            {nowNo && current ? (
               <>
-                <span className="bar-label">
-                  {micLive && phase === "playing" ? <Mic className="ic live" /> : "Now singing"}
-                </span>
+                <span className="led led-sm">{nowNo}</span>
                 <span className="bar-singer">{current.singer}</span>
                 <span className="bar-title">{current.title}</span>
               </>
             ) : (
-              <span className="bar-label">Waiting for songs</span>
+              <span className="led led-sm dim">-----</span>
             )}
           </div>
-          <div className="bar-next">
+          <div className="vk-seg vk-next">
             {toast ? (
               <span className="bar-toast">{toast}</span>
             ) : queue.length && phase !== "lobby" ? (
               <>
-                <span className="bar-label">Next</span>
+                <span className="vk-label">NEXT</span>
+                <span className="led led-sm">{songNumber(queue[0].videoId)}</span>
                 <span className="bar-singer">{queue[0].singer}</span>
-                <span className="bar-title">{queue[0].title}</span>
               </>
             ) : null}
           </div>
+          <div className="vk-seg vk-counter">
+            <span className="vk-label">RSV</span>
+            <span className="led led-sm">{led2(queue.length)}</span>
+          </div>
+          <div className="vk-seg vk-counter">
+            <span className="vk-label">{muted ? <VolumeX className="ic warn" /> : <Volume2 className="ic" />}</span>
+            <span className="led led-sm">{muted ? "--" : led2(Math.round(state.volume / 5))}</span>
+          </div>
           <div className="bar-room">
-            {muted && <VolumeX className="ic warn" />}
-            {!muted && phase === "playing" && <Volume2 className="ic dim" />}
             <div className="bar-code">
-              <span className="bar-label">Room</span>
+              <span className="vk-label">ROOM</span>
               <b>{code}</b>
               <span className={`dot ${link === "ready" ? "ok" : "bad"}`} title={linkText} />
             </div>

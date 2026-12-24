@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource/orbitron/700.css";
+import "@fontsource/orbitron/900.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

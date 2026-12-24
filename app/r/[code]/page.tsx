@@ -45,6 +45,7 @@ import {
 import { isValidRoomCode, normalizeRoomCode } from "@/lib/roomCode";
 import { loadPeer, tvPeerId } from "@/lib/peer";
 import { parseVideoId } from "@/lib/youtube";
+import { led2, songNumber } from "@/lib/songNo";
 import { startMicScorer, type MicScorer } from "@/lib/micScore";
 
 const NAME_KEY = "videoke_singer";
@@ -381,7 +382,7 @@ function Remote({ code }: { code: string }) {
           : "Connecting to the TV…";
 
   return (
-    <main className="remote">
+    <main className="remote vk-remote">
       <header className="remote-head">
         <div className="room-pill">
           {link === "connected" ? <Wifi className="ic ok" /> : <WifiOff className="ic bad" />}
@@ -415,6 +416,22 @@ function Remote({ code }: { code: string }) {
       )}
 
       <section className={`card now ${isMine && phase !== "lobby" ? "my-turn" : ""}`}>
+        <div className="lcd">
+          <div className="lcd-cell">
+            <span className="vk-label">{phase === "intro" ? "NEXT" : "NOW"}</span>
+            <span className={`led ${current && phase !== "lobby" ? "" : "dim"}`}>
+              {current && phase !== "lobby" ? songNumber(current.videoId) : "-----"}
+            </span>
+          </div>
+          <div className="lcd-cell">
+            <span className="vk-label">RSV</span>
+            <span className="led">{led2(queue.length)}</span>
+          </div>
+          <div className="lcd-cell">
+            <span className="vk-label">VOL</span>
+            <span className="led">{room?.muted ? "--" : led2(Math.round(volume / 5))}</span>
+          </div>
+        </div>
         {current && phase !== "lobby" ? (
           <div className="now-song">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -606,7 +623,9 @@ function Remote({ code }: { code: string }) {
                 <img src={r.thumbnail} alt="" loading="lazy" />
                 <div className="res-text">
                   <div className="res-title">{r.title}</div>
-                  <div className="muted small">{r.channel}</div>
+                  <div className="muted small">
+                    <span className="no-chip">{songNumber(r.videoId)}</span> {r.channel}
+                  </div>
                 </div>
                 <button
                   className={`btn btn-small ${reserved.has(r.videoId) ? "btn-done" : "btn-primary"}`}
@@ -640,7 +659,9 @@ function Remote({ code }: { code: string }) {
                     {s.singer}
                     {s.addedBy === phoneId && <span className="tag">you</span>}
                   </div>
-                  <div className="q-title">{s.title}</div>
+                  <div className="q-title">
+                    <span className="no-chip">{songNumber(s.videoId)}</span> {s.title}
+                  </div>
                 </div>
                 <div className="q-actions">
                   {i > 0 && (
@@ -715,7 +736,7 @@ function Remote({ code }: { code: string }) {
                 <div className="res-text">
                   <div className="res-title">{h.title}</div>
                   <div className="muted small">
-                    {h.singer} · {h.score == null ? "skipped" : `${h.score}${h.mic ? " (mic)" : ""}`}
+                    <span className="no-chip">{songNumber(h.videoId)}</span> {h.singer} · {h.score == null ? "skipped" : `${h.score}${h.mic ? " (mic)" : ""}`}
                   </div>
                 </div>
                 <button className="btn btn-small" onClick={() => reserve(h)} aria-label="Reserve again">
