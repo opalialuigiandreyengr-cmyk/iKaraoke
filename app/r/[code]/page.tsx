@@ -41,7 +41,7 @@ function Remote({ code }: { code: string }) {
   const [input, setInput] = useState("");
   const [results, setResults] = useState<Song[]>([]);
   const [searching, setSearching] = useState(false);
-  const [searchOn, setSearchOn] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [searchError, setSearchError] = useState("");
 
   const connRef = useRef<DataConnection | null>(null);
@@ -63,10 +63,6 @@ function Remote({ code }: { code: string }) {
       localStorage.setItem(ID_KEY, id);
     }
     setPhoneId(id);
-    fetch("/api/search?status=1")
-      .then((r) => r.json())
-      .then((d) => setSearchOn(Boolean(d.enabled)))
-      .catch(() => {});
   }, []);
 
   // Connect to the TV and stay connected.
@@ -179,6 +175,7 @@ function Remote({ code }: { code: string }) {
     const text = input.trim();
     if (!text) return;
     setSearchError("");
+    setSearchFailed(false);
     const id = parseVideoId(text);
     setSearching(true);
     try {
@@ -187,19 +184,23 @@ function Remote({ code }: { code: string }) {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "That link didn't work.");
         setResults([data.result]);
-      } else if (searchOn) {
+      } else {
         const res = await fetch(`/api/search?q=${encodeURIComponent(text)}`);
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Search failed.");
-        setResults(data.results);
-        if (!data.results.length) setSearchError("No songs found. Try other words.");
-      } else {
-        setResults([]);
-        setSearchError("Paste a YouTube link here, or tap Search on YouTube to find one.");
+        let found: Song[] = data.results ?? [];
+        if (!res.ok) {
+          // The server couldn't reach a search mirror; try them straight from this phone.
+          if (!Array.isArray(data.mirrors) || !data.mirrors.length) throw new Error(data.error || "Search failed.");
+          const { keylessSearch } = await import("@/lib/keylessSearch");
+          found = (await keylessSearch(text, data.mirrors, { preferred: data.preferred })).results;
+        }
+        setResults(found);
+        if (!found.length) setSearchError("No songs found. Try other words.");
       }
     } catch (err) {
       setResults([]);
-      setSearchError((err as Error).message);
+      setSearchFailed(true);
+      setSearchError(`${(err as Error).message} Try again, or find the song on YouTube and paste its link.`);
     } finally {
       setSearching(false);
     }
@@ -322,16 +323,16 @@ function Remote({ code }: { code: string }) {
               className="input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={searchOn ? "Song or artist, or paste a YouTube link" : "Paste a YouTube link"}
-              enterKeyHint={searchOn ? "search" : "go"}
+              placeholder="Song or artist"
+              enterKeyHint="search"
               autoComplete="off"
             />
             <button className="btn btn-primary" disabled={searching || !input.trim()}>
-              {searching ? "…" : searchOn && !parseVideoId(input) ? "Search" : "Find"}
+              {searching ? "Searching…" : parseVideoId(input) ? "Find" : "Search"}
             </button>
           </form>
 
-          {!searchOn && (
+          {searchFailed && (
             <div className="how">
               <a className="btn btn-yt" href={ytSearchUrl} target="_blank" rel="noopener noreferrer">
                 Search on YouTube
