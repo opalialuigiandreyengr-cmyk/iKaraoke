@@ -71,7 +71,7 @@ a {
   cursor: default;
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--pink), #b24bff);
+  background: #d6264a;
   border-color: transparent;
 }
 .btn-ghost {
@@ -122,10 +122,7 @@ a {
 .brand {
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--yellow), var(--pink));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--yellow);
   margin: 0;
 }
 .brand .mic {
@@ -233,7 +230,7 @@ a {
   justify-content: center;
   gap: 0.6em;
   padding: 3vh 4vw;
-  background: radial-gradient(circle at 30% 20%, #3b1d6e 0%, var(--bg) 60%);
+  background: #0d1b3e;
   text-align: center;
 }
 .tv-brand {
@@ -368,10 +365,7 @@ a {
   font-size: 10em;
   font-weight: 900;
   line-height: 1;
-  background: linear-gradient(180deg, var(--yellow), var(--pink));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--yellow);
 }
 .score-line {
   font-size: 2em;
@@ -529,7 +523,7 @@ a {
   color: var(--muted);
 }
 .ctl-main {
-  background: linear-gradient(135deg, var(--pink), #b24bff);
+  background: #1e9e5a;
   border-color: transparent;
 }
 .ctl-main span {
@@ -818,7 +812,6 @@ a {
 }
 .now.my-turn {
   border-color: var(--yellow);
-  box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.25);
 }
 .now-text {
   min-width: 0;
@@ -853,7 +846,7 @@ a {
 }
 .progress .bar div {
   height: 100%;
-  background: linear-gradient(90deg, var(--pink), #b24bff);
+  background: var(--yellow);
   transition: width 1.8s linear;
 }
 .meter div {
@@ -994,8 +987,8 @@ a {
 :root {
   --vk-blue: #0b2a7a;
   --vk-deep: #050c2e;
-  --vk-cyan: #3ff0ff;
-  --vk-led: #ffe14d;
+  --vk-cyan: #8fd3ff;
+  --vk-led: #ffd23f;
   --vk-red: #ff3b5c;
 }
 
@@ -1004,15 +997,11 @@ a {
   font-weight: 900;
   color: var(--vk-led);
   letter-spacing: 0.08em;
-  text-shadow:
-    0 0 6px rgba(255, 225, 77, 0.8),
-    0 0 18px rgba(255, 170, 0, 0.45);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .led.dim {
   opacity: 0.35;
-  text-shadow: none;
 }
 .led-sm {
   font-size: 1em;
@@ -1034,17 +1023,10 @@ a {
 .led-score {
   font-size: 13em;
   color: #fff;
-  text-shadow:
-    0 0 10px var(--vk-cyan),
-    0 0 40px rgba(63, 240, 255, 0.6),
-    0 0 80px rgba(255, 59, 92, 0.4);
 }
 
 .vk-bg {
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(63, 240, 255, 0.25), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 4px),
-    linear-gradient(180deg, var(--vk-blue) 0%, var(--vk-deep) 75%);
+  background: transparent;
 }
 .vk-logo {
   font-family: "Orbitron", system-ui, sans-serif;
@@ -1052,14 +1034,12 @@ a {
   font-size: 2.4em;
   letter-spacing: 0.08em;
   color: #fff;
-  text-shadow: 0 0 12px rgba(63, 240, 255, 0.8);
   display: flex;
   align-items: center;
   gap: 0.3em;
 }
 .vk-logo span {
   color: var(--vk-led);
-  text-shadow: 0 0 12px rgba(255, 225, 77, 0.8);
 }
 .vk-logo .brand-icon {
   color: var(--vk-red);
@@ -1073,12 +1053,9 @@ a {
   margin: 0;
 }
 .vk-panel {
-  background: rgba(2, 8, 36, 0.75);
-  border: 2px solid rgba(63, 240, 255, 0.55);
+  background: rgba(8, 16, 40, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   border-radius: 0.5em;
-  box-shadow:
-    inset 0 0 24px rgba(63, 240, 255, 0.15),
-    0 0 18px rgba(63, 240, 255, 0.2);
   padding: 0.6em 0.9em;
   width: 100%;
 }
@@ -1165,7 +1142,6 @@ a {
 }
 .vk .qr-big {
   border: 4px solid var(--vk-cyan);
-  box-shadow: 0 0 24px rgba(63, 240, 255, 0.5);
 }
 .vk .tv-url b {
   color: var(--vk-led);
@@ -1173,10 +1149,9 @@ a {
 .vk-start {
   font-family: "Orbitron", system-ui, sans-serif;
   letter-spacing: 0.1em;
-  background: linear-gradient(180deg, #ff5a76, #c4123a);
-  border: 3px solid #ffd2da;
+  background: #d6264a;
+  border: 3px solid #fff;
   color: #fff;
-  box-shadow: 0 0 24px rgba(255, 59, 92, 0.6);
 }
 .intro-channel {
   color: var(--muted);
@@ -1217,20 +1192,17 @@ a {
 .star.on {
   color: var(--vk-led);
   fill: var(--vk-led);
-  filter: drop-shadow(0 0 8px rgba(255, 225, 77, 0.8));
   transform: scale(1.1);
 }
 .vk .score-line {
   font-family: "Orbitron", system-ui, sans-serif;
   font-size: 2.2em;
   color: var(--vk-cyan);
-  text-shadow: 0 0 12px rgba(63, 240, 255, 0.7);
 }
 
 .vk-bar {
-  background: linear-gradient(180deg, #0a1648, var(--vk-deep));
-  border-top: 2px solid var(--vk-cyan);
-  box-shadow: 0 -4px 18px rgba(63, 240, 255, 0.25);
+  background: #0b1530;
+  border-top: 3px solid var(--vk-led);
   gap: 1.2vw;
 }
 .vk-seg {
@@ -1268,9 +1240,7 @@ a {
 
 /* Phone remote, videoke style */
 .vk-remote {
-  background:
-    radial-gradient(ellipse at 50% -20%, rgba(63, 240, 255, 0.18), transparent 60%),
-    linear-gradient(180deg, #0a1a55, #050c2e 60%);
+  background: #0d1b3e;
   min-height: 100vh;
 }
 body:has(.vk-remote) {
@@ -1285,7 +1255,6 @@ body:has(.vk-remote) {
   border: 2px solid rgba(63, 240, 255, 0.5);
   border-radius: 12px;
   padding: 10px 12px;
-  box-shadow: inset 0 0 18px rgba(63, 240, 255, 0.15);
   margin-bottom: 12px;
 }
 .lcd-cell {
@@ -1317,11 +1286,9 @@ body:has(.vk-remote) {
   max-width: 84px;
   margin: 0 auto;
   width: 100%;
-  background: radial-gradient(circle at 35% 30%, #2a3a78, #101a44 70%);
+  background: #22336b;
   border: 2px solid rgba(63, 240, 255, 0.35);
-  box-shadow:
-    0 4px 0 #050c2e,
-    inset 0 2px 6px rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 0 #050a1c;
   justify-content: center;
 }
 .vk-remote .ctl:active {
@@ -1332,14 +1299,14 @@ body:has(.vk-remote) {
   font-size: 0.62rem;
 }
 .vk-remote .ctl-main {
-  background: radial-gradient(circle at 35% 30%, #4cff9d, #0f9d58 70%);
+  background: #1e9e5a;
   border-color: #b9ffd8;
 }
 .vk-remote .ctl-main span {
   color: #fff;
 }
 .vk-remote .ctl-stop {
-  background: radial-gradient(circle at 35% 30%, #ff6b85, #b0102f 70%);
+  background: #c8233f;
   border-color: #ffc4cf;
   color: #fff;
 }
@@ -1350,7 +1317,7 @@ body:has(.vk-remote) {
   gap: 12px 8px;
 }
 .vk-remote .btn-primary {
-  background: linear-gradient(180deg, #ff5a76, #c4123a);
+  background: #d6264a;
 }
 .vk-remote .tabs {
   background: rgba(2, 8, 36, 0.8);
@@ -1370,4 +1337,220 @@ body:has(.vk-remote) {
   justify-content: center;
   font-size: clamp(1.8rem, 6vw, 3.2rem);
   margin: 0;
+}
+
+/* ---------- moving scenery (TV, between songs) ---------- */
+
+.scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+.screen.vk-bg {
+  z-index: 1;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+}
+.sky-day {
+  background: linear-gradient(180deg, #4a9fe0 0%, #8ccbf2 55%, #cde9f7 100%);
+}
+.sky-sunset {
+  background: linear-gradient(180deg, #3b4c8f 0%, #e07a5f 55%, #f4b860 100%);
+  opacity: 0;
+  animation: skySunset 180s linear infinite;
+}
+.sky-night {
+  background: linear-gradient(180deg, #0b1230 0%, #1b2a5a 60%, #33467c 100%);
+  opacity: 0;
+  animation: skyNight 180s linear infinite;
+}
+@keyframes skySunset {
+  0%, 25% { opacity: 0; }
+  38%, 50% { opacity: 1; }
+  62%, 100% { opacity: 0; }
+}
+@keyframes skyNight {
+  0%, 50% { opacity: 0; }
+  62%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.star-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+}
+.sun {
+  position: absolute;
+  left: 68%;
+  top: 12%;
+  width: 9vh;
+  height: 9vh;
+  border-radius: 50%;
+  background: #fff3c4;
+  animation: sunPath 180s linear infinite;
+}
+@keyframes sunPath {
+  0% { transform: translateY(0); background: #fff3c4; }
+  45% { transform: translateY(32vh); background: #ffb067; }
+  55% { transform: translateY(60vh); background: #ff8a5b; }
+  56%, 88% { transform: translateY(60vh); opacity: 0; }
+  95% { transform: translateY(0); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.cloud {
+  position: absolute;
+  left: 0;
+  fill: #fff;
+  opacity: 0.85;
+  will-change: transform;
+  animation: drift linear infinite;
+}
+.cloud.c1 { top: 8%; width: 16vw; animation-duration: 95s; animation-delay: -10s; }
+.cloud.c2 { top: 18%; width: 10vw; animation-duration: 70s; animation-delay: -45s; opacity: 0.7; }
+.cloud.c3 { top: 5%; width: 22vw; animation-duration: 130s; animation-delay: -80s; }
+.cloud.c4 { top: 26%; width: 12vw; animation-duration: 85s; animation-delay: -20s; opacity: 0.6; }
+@keyframes drift {
+  from { transform: translateX(105vw); }
+  to { transform: translateX(-30vw); }
+}
+.layer {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  will-change: transform;
+  animation: scroll linear infinite;
+}
+.layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.layer.far { bottom: 30%; height: 34%; animation-duration: 160s; }
+.layer.far path { fill: #5b6f9e; }
+.layer.mid { bottom: 24%; height: 26%; animation-duration: 90s; }
+.layer.mid path { fill: #3f7d5a; }
+.layer.near { bottom: 0; height: 16%; animation-duration: 45s; }
+.layer.near path { fill: #2c5a3f; }
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26%;
+  background: #2f6fa3;
+  overflow: hidden;
+}
+.waves {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 40px,
+    rgba(255, 255, 255, 0.35) 40px 70px,
+    transparent 70px 120px
+  );
+  background-size: 120px 3px;
+  background-repeat: repeat-x;
+  will-change: transform;
+  animation: scroll linear infinite;
+}
+.waves.w1 { top: 25%; animation-duration: 30s; }
+.waves.w2 { top: 55%; animation-duration: 18s; opacity: 0.7; }
+/* Day, sunset and night tint the land too. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: #0b1230;
+  opacity: 0;
+  animation: shade 180s linear infinite;
+}
+@keyframes shade {
+  0%, 30% { opacity: 0.05; }
+  50% { opacity: 0.25; }
+  62%, 88% { opacity: 0.5; }
+  100% { opacity: 0.05; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenery * {
+    animation: none !important;
+  }
+}
+
+/* iKaraoke logo */
+.ik-logo {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.ik-logo .i {
+  color: var(--vk-led);
+}
+.ik-logo .brand-icon {
+  color: #d6264a;
+}
+/* Text over the scenery stays readable without glow: solid panels. */
+.vk .lobby-left {
+  background: rgba(8, 16, 40, 0.82);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0.6em;
+  padding: 1em;
+  align-self: center;
+}
+.vk .intro > *,
+.vk .score > * {
+  position: relative;
+}
+.vk .intro,
+.vk .score,
+.vk .start-screen {
+  justify-content: center;
+}
+.vk-card {
+  background: rgba(8, 16, 40, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0.6em;
+  padding: 1.2em 2.4em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 80%;
+}
+.led-score {
+  color: var(--vk-led);
+}
+.vk .start-screen .ik-logo,
+.vk .tv-note,
+.vk .tv-hint,
+.vk .tv-error,
+.vk .start-screen .row .btn-ghost {
+  background: rgba(8, 16, 40, 0.86);
+  border-radius: 0.4em;
+}
+.vk .start-screen .ik-logo {
+  padding: 0.2em 0.6em;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+.vk .tv-note,
+.vk .tv-hint,
+.vk .tv-error {
+  padding: 0.3em 0.7em;
+  align-self: flex-start;
+}
+.vk .start-screen .tv-note {
+  align-self: center;
 }

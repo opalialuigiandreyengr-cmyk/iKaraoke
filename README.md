@@ -1,4 +1,4 @@
-# Videoke Night 🎤
+# iKaraoke 🎤
 
 YouTube karaoke for your TV. The TV plays the songs full screen; everyone's phone is the remote.
 
@@ -22,7 +22,7 @@ Your GitHub repo is already connected to Vercel, so pushing the code is all it t
 2. Commit and push:
    ```bash
    git add .
-   git commit -m "Add Videoke Night karaoke app"
+   git commit -m "Add iKaraoke app"
    git push
    ```
 3. Vercel builds it by itself. In Vercel, check the project's **Framework Preset** is **Next.js** (Settings > Build and Deployment). No environment variables are needed.

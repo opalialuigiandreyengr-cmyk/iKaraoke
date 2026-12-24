@@ -6,6 +6,7 @@ import type { DataConnection, Peer as PeerType } from "peerjs";
 import { Crown, ListMusic, Mic, Play, Smartphone, Star, Trophy, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { led2, songNumber } from "@/lib/songNo";
 import { playDing, playFanfare, unlockAudio } from "@/lib/fanfare";
+import Scenery from "@/components/Scenery";
 import {
   leaderboard,
   REACTIONS,
@@ -739,11 +740,13 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
     <main className="tv vk">
       <div className="stage">
         <div ref={playerHostRef} className={`player ${phase === "playing" && started ? "" : "player-hidden"}`} />
+        {!(started && phase === "playing") && <Scenery />}
 
         {!started && (
           <div className="screen start-screen vk-bg">
-            <div className="vk-logo">
-              <Mic className="brand-icon" /> VIDEOKE <span>NIGHT</span>
+            <div className="ik-logo vk-logo">
+              <Mic className="brand-icon" />
+              <span className="i">i</span>Karaoke
             </div>
             <div className="vk-panel vk-room">
               <div className="vk-label">ROOM CODE</div>
@@ -772,8 +775,9 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
         {started && phase === "lobby" && (
           <div className="screen lobby vk-bg">
             <div className="lobby-left">
-              <div className="vk-logo">
-                <Mic className="brand-icon" /> VIDEOKE <span>NIGHT</span>
+              <div className="ik-logo vk-logo">
+                <Mic className="brand-icon" />
+                <span className="i">i</span>Karaoke
               </div>
               {joinUrl && (
                 <div className="qr-big">
@@ -841,6 +845,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
 
         {started && phase === "intro" && current && (
           <div className="screen intro vk-bg">
+            <div className="vk-card">
             <div className="vk-label">NEXT SONG</div>
             <div className="led led-xxl">{songNumber(current.videoId)}</div>
             <div className="intro-title">{current.title}</div>
@@ -852,11 +857,13 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
               <span className="led led-lg">{countdown > 0 ? led2(countdown) : "GO"}</span>
             </div>
             <p className="tv-sub small">Turn on Mic score on your phone for a real score.</p>
+            </div>
           </div>
         )}
 
         {started && phase === "score" && lastScore && (
           <div className="screen score vk-bg">
+            <div className="vk-card">
             <div className="vk-label">YOUR SCORE</div>
             <div className="led led-score">{shownScore}</div>
             <div className="stars" aria-label={`${stars} of 5 stars`}>
@@ -878,6 +885,7 @@ function TV({ code, onNewRoom }: { code: string; onNewRoom: () => void }) {
             <p className="tv-sub small">
               {queue.length ? `Next: ${songNumber(queue[0].videoId)} · ${queue[0].singer}` : "Reserve another song!"}
             </p>
+            </div>
           </div>
         )}
       </div>
